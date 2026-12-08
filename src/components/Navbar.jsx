@@ -14,7 +14,7 @@ export const Navbar = () => {
         
   return (
     <nav className="navbar">
-      <h1 className="logo">Farmacia</h1>
+      <h1 className="logo">Farmacia Willy's</h1>
 
       <div className="nav-links">
         <NavLink to="/">Inicio</NavLink>
