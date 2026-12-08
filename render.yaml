@@ -1,10 +1,22 @@
+version: "1"
+
 services:
   - type: web
-    runtime: static
     name: farmacia-willys
+    runtime: static
+    repo: https://github.com/AlexAto-coder/farmacia-willys
     branch: main
+
+    envVars:
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      - key: VITE_SUPABASE_URL
+        sync: false
+
     buildCommand: npm install && npm run build
     staticPublishPath: dist
+    autoDeployTrigger: commit
+
     routes:
       - type: rewrite
         source: /*
