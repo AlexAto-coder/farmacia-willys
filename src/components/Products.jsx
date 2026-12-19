@@ -8,28 +8,28 @@ const products = [
     name: 'Paracetamol 500 mg',
     category: 'Medicamentos',
     price: 5.50,
-    image: 'https://placehold.co/400x300?text=Paracetamol',
+    image: '/images/paracetamol.png',
   },
   {
     id: 2,
     name: 'Vitamina C',
     category: 'Vitaminas y suplementos',
     price: 18.90,
-    image: 'https://placehold.co/400x300?text=Vitamina+C',
+    image: '/images/vitamina-c.png',
   },
   {
     id: 3,
     name: 'Protector solar',
     category: 'Cuidado personal',
     price: 32.00,
-    image: 'https://placehold.co/400x300?text=Protector+Solar',
+    image: '/images/protector-solar.png',
   },
   {
     id: 4,
     name: 'Shampoo para bebé',
     category: 'Bebés y maternidad',
     price: 22.50,
-    image: 'https://placehold.co/400x300?text=Shampoo+Bebe',
+    image: '/images/shampoo-bebe.png',
   },
 ];
 

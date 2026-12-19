@@ -123,6 +123,27 @@ const handleSubmit = async (e) => {
           required
         />
 
+
+        <div className="checkout-summary">
+          <h3>Resumen de tu pedido</h3>
+
+          {cart.map((item) => (
+            <div className="checkout-summary-item" key={item.id}>
+              <div>
+                <strong>{item.name}</strong>
+                <p>
+                  Cantidad: {item.quantity} × S/ {item.price.toFixed(2)}
+                </p>
+              </div>
+
+              <strong>
+                S/ {(item.price * item.quantity).toFixed(2)}
+              </strong>
+            </div>
+          ))}
+        </div>
+
+
         <h3>Total a pagar: S/ {total.toFixed(2)}</h3>
 
         <button type="submit">

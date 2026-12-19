@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import * as XLSX from 'xlsx';
 
 export const Admin = () => {
   const [pedidos, setPedidos] = useState([]);
@@ -146,6 +147,42 @@ export const Admin = () => {
     (pedido) => (pedido.status || 'pendiente') === 'pendiente'
   ).length;
 
+  const pedidosNoCancelados = pedidos.filter(
+  (pedido) => (pedido.status || 'pendiente') !== 'cancelado'
+);
+
+const ventasTotales = pedidosNoCancelados.reduce(
+  (total, pedido) => total + (Number(pedido.total) || 0),
+  0
+);
+
+const pedidosEntregados = pedidos.filter(
+  (pedido) => pedido.status === 'entregado'
+).length;
+
+const porcentajeEntregados = pedidos.length > 0
+  ? Math.round((pedidosEntregados / pedidos.length) * 100)
+  : 0;
+
+const porcentajePendientes = pedidos.length > 0
+  ? Math.round((pedidosPendientes / pedidos.length) * 100)
+  : 0;
+
+const ventasDelDia = pedidosNoCancelados
+  .filter((pedido) => {
+    if (!pedido.created_at) return false;
+
+    const fechaPedido = new Date(pedido.created_at);
+    const hoy = new Date();
+
+    return (
+      fechaPedido.getFullYear() === hoy.getFullYear() &&
+      fechaPedido.getMonth() === hoy.getMonth() &&
+      fechaPedido.getDate() === hoy.getDate()
+    );
+  })
+  .reduce((total, pedido) => total + (Number(pedido.total) || 0), 0);
+
   // Formato de moneda
   const formatoMoneda = (importe) =>
     new Intl.NumberFormat('es-PE', {
@@ -184,18 +221,147 @@ export const Admin = () => {
     return estado === filtroEstado;
   });
 
-  return (
-    <main className="admin-page">
+  // EXPORTAR PEDIDOS A EXCEL
+      const exportarPedidosExcel = () => {
+        if (pedidos.length === 0) {
+          alert('No hay pedidos para exportar.');
+          return;
+        }
 
-      {/* ENCABEZADO */}
-      <header className="admin-header">
+        const datosExcel = pedidos.map((pedido) => ({
+          'N.º Pedido': pedido.id,
+          'Cliente': pedido.customer_name,
+          'Correo': pedido.customer_email,
+          'Teléfono': pedido.customer_phone,
+          'Dirección': pedido.customer_address,
+          'Referencia': pedido.customer_reference,
+          'Fecha': formatoFecha(pedido.created_at),
+          'Estado': pedido.status || 'pendiente',
+          'Productos': obtenerProductos(pedido)
+            .map((producto) => `${producto.name} (x${producto.quantity})`)
+            .join(', '),
+          'Total (S/)': Number(pedido.total) || 0
+        }));
 
-        <div>
-          <h1>Panel administrativo</h1>
-          <p>
-            Bienvenido al sistema de administración de Farmacia Willys.
-          </p>
-        </div>
+        const hoja = XLSX.utils.json_to_sheet(datosExcel);
+
+        const libro = XLSX.utils.book_new();
+
+        XLSX.utils.book_append_sheet(
+          libro,
+          hoja,
+          'Pedidos'
+        );
+
+        XLSX.writeFile(
+          libro,
+          `Pedidos_Farmacia_Willys_${new Date().toISOString().slice(0, 10)}.xlsx`
+        );
+      };
+
+      const ventasPorDia = Array.from({ length: 7 }, (_, index) => {
+      const fecha = new Date();
+      fecha.setHours(0, 0, 0, 0);
+      fecha.setDate(fecha.getDate() - (6 - index));
+
+      const fechaClave = [
+        fecha.getFullYear(),
+        String(fecha.getMonth() + 1).padStart(2, '0'),
+        String(fecha.getDate()).padStart(2, '0')
+      ].join('-');
+
+      const total = pedidosNoCancelados
+        .filter((pedido) => {
+          if (!pedido.created_at) return false;
+
+      const fechaPedido = new Date(pedido.created_at);
+
+      const clavePedido = [
+        fechaPedido.getFullYear(),
+        String(fechaPedido.getMonth() + 1).padStart(2, '0'),
+        String(fechaPedido.getDate()).padStart(2, '0')
+      ].join('-');
+
+      return clavePedido === fechaClave;
+        })
+        .reduce((suma, pedido) => suma + (Number(pedido.total) || 0), 0);
+
+      return {
+        fecha: fecha.toLocaleDateString('es-PE', {
+          weekday: 'short',
+          day: '2-digit'
+        }),
+        total
+      };
+    });
+
+    // RESUMEN MENSUAL
+      const hoy = new Date();
+
+      const pedidosMesActual = pedidosNoCancelados.filter((pedido) => {
+        if (!pedido.created_at) return false;
+
+        const fecha = new Date(pedido.created_at);
+
+        return (
+          fecha.getMonth() === hoy.getMonth() &&
+          fecha.getFullYear() === hoy.getFullYear()
+        );
+      });
+
+      const ventasMesActual = pedidosMesActual.reduce(
+        (total, pedido) => total + (Number(pedido.total) || 0),
+        0
+      );
+
+      const cantidadPedidosMes = pedidosMesActual.length;
+
+      const promedioVentaMes = cantidadPedidosMes > 0
+        ? ventasMesActual / cantidadPedidosMes
+        : 0;
+
+        // COMPARACIÓN CON EL MES ANTERIOR
+        const inicioMesActual = new Date(
+          hoy.getFullYear(),
+          hoy.getMonth(),
+          1
+        );
+
+        const inicioMesAnterior = new Date(
+          hoy.getFullYear(),
+          hoy.getMonth() - 1,
+          1
+        );
+
+        const pedidosMesAnterior = pedidosNoCancelados.filter((pedido) => {
+          if (!pedido.created_at) return false;
+
+          const fecha = new Date(pedido.created_at);
+
+          return fecha >= inicioMesAnterior && fecha < inicioMesActual;
+        });
+
+        const ventasMesAnterior = pedidosMesAnterior.reduce(
+          (total, pedido) => total + (Number(pedido.total) || 0),
+          0
+        );
+
+        const variacionVentas = ventasMesAnterior > 0
+          ? ((ventasMesActual - ventasMesAnterior) / ventasMesAnterior) * 100
+          : null;
+
+      return (
+        <main className="admin-page">
+
+          {/* ENCABEZADO */}
+          <header className="admin-header">
+
+            <div>
+              <h1>Panel administrativo</h1>
+              <p>
+                Bienvenido al sistema de administración de Farmacia Willys.
+              </p>
+            </div>
 
         <div className="admin-actions">
 
@@ -205,6 +371,13 @@ export const Admin = () => {
             disabled={cargando}
           >
             {cargando ? 'Actualizando...' : 'Actualizar pedidos'}
+          </button>
+
+          <button
+            className="btn-export"
+            onClick={exportarPedidosExcel}
+          >
+            Exportar a Excel
           </button>
 
           <button
@@ -229,8 +402,96 @@ export const Admin = () => {
         <div className="admin-card">
           <h3>Pedidos pendientes</h3>
           <p>{pedidosPendientes}</p>
+          <span className="admin-card-percentage">
+            {porcentajePendientes}% del total
+          </span>
         </div>
 
+       <div className="admin-card">
+          <h3>Pedidos entregados</h3>
+          <p>{pedidosEntregados}</p>
+          <span className="admin-card-percentage">
+            {porcentajeEntregados}% del total
+          </span>
+        </div>
+
+        <div className="admin-card">
+          <h3>Ventas acumuladas</h3>
+          <p>{formatoMoneda(ventasTotales)}</p>
+        </div>
+
+        <div className="admin-card">
+          <h3>Ventas de hoy</h3>
+          <p>{formatoMoneda(ventasDelDia)}</p>
+        </div>
+
+      </section>
+
+      {/* RESUMEN MENSUAL */}
+      <section className="admin-monthly-summary">
+        <h2>Resumen del mes</h2>
+
+        <div className="monthly-cards">
+
+          <div className="monthly-card">
+            <h3>Ventas del mes</h3>
+            <p>{formatoMoneda(ventasMesActual)}</p>
+          </div>
+
+          <div className="monthly-card">
+            <h3>Pedidos del mes</h3>
+            <p>{cantidadPedidosMes}</p>
+          </div>
+
+          <div className="monthly-card">
+            <h3>Promedio por pedido</h3>
+            <p>{formatoMoneda(promedioVentaMes)}</p>
+          </div>
+
+          <div className="monthly-card">
+            <h3>Variación mensual</h3>
+            <p>
+              {variacionVentas === null
+                ? 'Sin datos anteriores'
+                : `${variacionVentas > 0 ? '+' : ''}${variacionVentas.toFixed(1)}%`}
+            </p>
+            <span>Comparado con el mes anterior</span>
+          </div>
+
+        </div>
+      </section>
+
+      {/* GRÁFICA DE VENTAS */}
+      <section className="admin-sales-chart">
+        <h2>Ventas de los últimos 7 días</h2>
+
+        <div className="sales-chart">
+          {ventasPorDia.map((dia, index) => {
+            const maximo = Math.max(
+              ...ventasPorDia.map((item) => item.total),
+              1
+            );
+
+            const altura = dia.total > 0
+            ? Math.max((dia.total / maximo) * 100, 5)
+            : 0;
+
+            return (
+              <div className="sales-chart-column" key={index}>
+                <strong>{formatoMoneda(dia.total)}</strong>
+
+                <div className="sales-chart-bar-container">
+                  <div
+                    className="sales-chart-bar"
+                    style={{ height: `${altura}%` }}
+                  />
+                </div>
+
+                <span>{dia.fecha}</span>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       {/* LISTADO DE PEDIDOS */}
