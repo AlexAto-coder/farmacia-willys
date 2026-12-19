@@ -21,6 +21,7 @@ export const Navbar = () => {
         <NavLink to="/productos">Productos</NavLink>
         <NavLink to="/nosotros">Nosotros</NavLink>
         <NavLink to="/contacto">Contacto</NavLink>
+        <NavLink to="/login">Administración</NavLink>
         <NavLink to="/carrito" className="cart-count">
             🛒 Carrito ({totalProducts})
         </NavLink>
