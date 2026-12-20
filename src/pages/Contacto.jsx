@@ -8,7 +8,7 @@ export const Contacto = () => {
     mensaje: ''
   });
 
-  const whatsapp = '51975136875';
+  const whatsapp = '51949588172';
 
   const handleChange = (e) => {
     setFormulario({
@@ -44,7 +44,7 @@ Consulta: ${formulario.mensaje}`;
 
           <div className="contact-item">
             <h3>WhatsApp</h3>
-            <p>+51 975 136 875</p>
+            <p>+51 949 588 172</p>
             <a
               href={`https://wa.me/${whatsapp}`}
               target="_blank"
