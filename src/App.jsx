@@ -8,6 +8,8 @@ import { Cart } from './pages/Cart';
 import { Checkout } from './pages/Checkout';
 import { Admin } from './admin/Admin';
 import { Login } from './admin/Login';
+import { Nosotros } from './pages/Nosotros';
+import { Contacto } from './pages/Contacto';
 
 import './App.css';
 
@@ -29,11 +31,13 @@ function App() {
             </>
           }
         />
-
+        <Route path="/productos" element={<Products />} />
         <Route path="/carrito" element={<Cart />} />
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/login" element={<Login />} />
         <Route path="/admin" element={<Admin />} />
+        <Route path="/nosotros" element={<Nosotros />} />
+        <Route path="/contacto" element={<Contacto />} />
       </Routes>
     </CartProvider>
   );
